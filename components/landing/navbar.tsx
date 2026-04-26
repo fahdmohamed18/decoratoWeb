@@ -1,54 +1,72 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import Image from "next/image"
-import { Menu, X, ArrowRight } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Menu, X, ArrowRight, Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import { useTheme } from "next-themes";
 
 const navLinks = [
   { href: "#home", label: "Home" },
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
   { href: "#community", label: "Community" },
-]
+];
 
 export function Navbar() {
-  const [isOpen, setIsOpen] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
-  const { scrollY } = useScroll()
-  
-  const navBackground = useTransform(
-    scrollY,
-    [0, 100],
-    ["rgba(255,255,255,0)", "rgba(255,255,255,0.95)"]
-  )
+  const [isOpen, setIsOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const { scrollYProgress } = useScroll();
+  const progressX = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 25,
+    mass: 0.15,
+  });
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20)
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) {
+      return;
     }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+    document.documentElement.removeAttribute("data-accent");
+    window.localStorage.removeItem("decorato-accent");
+  }, [mounted]);
+
+  const isDark = mounted && theme === "dark";
 
   return (
     <motion.header
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      style={{ backgroundColor: navBackground }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         isScrolled
-          ? "backdrop-blur-xl shadow-lg shadow-primary/5 border-b border-border/50"
-          : ""
+          ? "bg-background/75 backdrop-blur-xl shadow-lg shadow-black/10 border-b border-border/60"
+          : "bg-transparent"
       }`}
     >
       <nav className="container mx-auto px-4 lg:px-8">
         <div className="flex items-center justify-between h-20 lg:h-24">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group relative z-10">
+          <Link
+            href="/"
+            className="flex items-center gap-3 group relative z-10"
+          >
             <motion.div
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -63,6 +81,14 @@ export function Navbar() {
                 priority
               />
             </motion.div>
+            <div className="hidden sm:block leading-none">
+              <p className="text-sm text-muted-foreground tracking-[0.18em] uppercase">
+                Studio
+              </p>
+              <p className="text-xl lg:text-2xl font-bold text-foreground tracking-tight">
+                Decorato
+              </p>
+            </div>
           </Link>
 
           {/* Desktop Navigation */}
@@ -95,10 +121,20 @@ export function Navbar() {
             transition={{ delay: 0.5, duration: 0.5 }}
             className="hidden lg:flex items-center gap-4"
           >
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              className="rounded-full border-border/70 bg-background/65 backdrop-blur"
+              aria-label="Toggle theme"
             >
+              {isDark ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <Button
                 size="lg"
                 className="rounded-full px-7 py-6 bg-foreground hover:bg-foreground/90 text-background font-semibold shadow-2xl shadow-foreground/20 transition-all duration-300 group overflow-hidden relative"
@@ -167,6 +203,23 @@ export function Navbar() {
               className="lg:hidden overflow-hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-xl border-b border-border"
             >
               <div className="flex flex-col gap-2 p-6">
+                <Button
+                  variant="outline"
+                  onClick={() => setTheme(isDark ? "light" : "dark")}
+                  className="rounded-2xl w-full justify-center border-border/70"
+                >
+                  {isDark ? (
+                    <>
+                      <Sun className="w-4 h-4 mr-2" />
+                      Light Mode
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="w-4 h-4 mr-2" />
+                      Dark Mode
+                    </>
+                  )}
+                </Button>
                 {navLinks.map((link, index) => (
                   <motion.div
                     key={link.href}
@@ -202,6 +255,11 @@ export function Navbar() {
           )}
         </AnimatePresence>
       </nav>
+
+      <motion.div
+        style={{ scaleX: progressX }}
+        className="origin-left h-[2px] w-full bg-gradient-to-r from-primary via-primary/80 to-primary/30"
+      />
     </motion.header>
-  )
+  );
 }
